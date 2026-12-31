@@ -233,7 +233,8 @@ The sanitizer uses patterns and can miss things: public host names, user names i
 
 ## Limitations
 
-- **Live modes have only been tested with mocked sensors.** The commands follow the Suricata, Zeek and image documentation, but the live check has not passed against real sensors yet. CI runs it on pushes to `main` and on pull requests.
+- **Live testing is narrow.** CI runs the live check in Docker with real Suricata and Zeek on pushes to `main` and on pull requests, but it covers only synthetic DNS traffic. Local mode is tested only with mocked sensors, so check your first run by hand.
+- **One thread.** Suricata runs single-threaded so that results are repeatable. Large captures take longer.
 - **Encryption.** TLS 1.3 and Encrypted Client Hello hide certificates and server names. Rules that need content cannot match.
 - **Capture quality.** Dropped packets, one-way traffic and a badly placed SPAN port look the same as a missed detection. Checksum validation is turned off, since captures taken on the sending host often have unfilled checksums.
 - **Replay is not production.** Offline replay does not show packet loss under load, inline blocking or hardware offload effects.

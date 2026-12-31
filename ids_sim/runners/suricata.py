@@ -30,6 +30,9 @@ class SuricataRunner(CommandRunner):
             "-k", "none",
             # Otherwise a rule that fails to load looks like a missed detection.
             "--init-errors-fatal",
+            # With several threads, packet order varies, and so does which packet
+            # reaches a rule's threshold first.
+            "--runmode", "single",
         ]  # fmt: skip
         if scenario.suricata_config:
             arguments += ["-c", map_path(scenario.suricata_config, "/input/suricata.yaml")]

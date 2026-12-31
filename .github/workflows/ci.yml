@@ -57,6 +57,10 @@ jobs:
       - run: docker pull --quiet jasonish/suricata:8.0.9
       - run: docker pull --quiet zeek/zeek:8.0.12
       - run: ids-sim scenarios/live --mode docker --strict --report live.md --keep-logs raw-logs
+      - name: Check that a second run gives the same report
+        run: |
+          ids-sim scenarios/live --mode docker --strict --report live-again.md
+          diff live.md live-again.md
       - name: Show the report on the run page
         if: ${{ !cancelled() && hashFiles('live.md') != '' }}
         run: cat live.md >> "$GITHUB_STEP_SUMMARY"

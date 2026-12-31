@@ -98,6 +98,7 @@ def test_local_suricata_command(live, tmp_path):
         "-l", str(tmp_path),
         "-k", "none",
         "--init-errors-fatal",
+        "--runmode", "single",
         "-S", str(rules),
     ]  # fmt: skip
 
