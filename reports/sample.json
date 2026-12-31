@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "ids-sim",
+    "version": "0.1.0"
+  },
+  "mode": "fixture",
+  "strict": false,
+  "status": "passed",
+  "exit_code": 0,
+  "scenario_counts": {
+    "passed": 3,
+    "failed": 0,
+    "error": 0
+  },
+  "counts": {
+    "true_positives": 4,
+    "false_negatives": 0,
+    "false_positives": 0,
+    "allowlisted_false_positives": 5,
+    "precision": 1.0,
+    "precision_without_allowlist": 0.4444,
+    "recall": 1.0
+  },
+  "scenarios": [
+    {
+      "name": "benign-traffic",
+      "description": "Ordinary browsing, DNS and one SSH session. No detection may fire on it.",
+      "status": "passed",
+      "error": null,
+      "captures": {
+        "simulation": {
+          "file": "benign.pcap",
+          "sha256": null
+        },
+        "baseline": null
+      },
+      "engines": {
+        "suricata": null,
+        "zeek": null
+      },
+      "counts": {
+        "true_positives": 0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "allowlisted_false_positives": 2,
+        "precision": null,
+        "precision_without_allowlist": 0.0,
+        "recall": null
+      },
+      "failures": [],
+      "warnings": [],
+      "expected_alerts": [
+        {
+          "id": "no-long-txt-query-alert",
+          "description": "The baseline has a normal TXT lookup, which must not trigger the rule.",
+          "condition": "suricata/alert: alert.signature_id = 1000101",
+          "status": "met",
+          "min_count": 0,
+          "max_count": 0,
+          "count": 0,
+          "baseline_count": null,
+          "evidence": []
+        }
+      ],
+      "diff": [
+        {
+          "engine": "suricata",
+          "log": "alert",
+          "key": "2210045",
+          "title": "SURICATA STREAM Packet with invalid ack",
+          "disposition": "allowlisted",
+          "change": null,
+          "baseline_count": null,
+          "count": 2,
+          "evidence": []
+        },
+        {
+          "engine": "zeek",
+          "log": "weird",
+          "key": "dns_unmatched_reply",
+          "title": "dns_unmatched_reply",
+          "disposition": "allowlisted",
+          "change": null,
+          "baseline_count": null,
+          "count": 1,
+          "evidence": []
+        }
+      ],
+      "allowed_noise": [
+        {
+          "id": "stream-invalid-ack",
+          "condition": "suricata/alert: alert.signature_id = 2210045",
+          "justification": "Stream engine event caused by packets the capture point dropped.",
+          "status": "suppressed",
+          "max_count": 5,
+          "count": 2,
+          "baseline_count": null
+        },
+        {
+          "id": "dns-unmatched-reply",
+          "condition": "zeek/weird: name = dns_unmatched_reply",
+          "justification": "The capture starts mid-exchange, so some replies have no query.",
+          "status": "suppressed",
+          "max_count": 3,
+          "count": 1,
+          "baseline_count": null
+        }
+      ],
+      "recommendations": [],
+      "blind_spots": [
+        "A small capture cannot show how noisy a rule is on a production network."
+      ]
+    },
+    {
+      "name": "dns-tunnel",
+      "description": "One workstation sends a burst of TXT queries with very long names to a single domain, on top of the benign baseline traffic.",
+      "status": "passed",
+      "error": null,
+      "captures": {
+        "simulation": {
+          "file": "dns-tunnel.pcap",
+          "sha256": null
+        },
+        "baseline": {
+          "file": "benign.pcap",
+          "sha256": null
+        }
+      },
+      "engines": {
+        "suricata": null,
+        "zeek": null
+      },
+      "counts": {
+        "true_positives": 2,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "allowlisted_false_positives": 2,
+        "precision": 1.0,
+        "precision_without_allowlist": 0.5,
+        "recall": 1.0
+      },
+      "failures": [],
+      "warnings": [],
+      "expected_alerts": [
+        {
+          "id": "long-txt-query-alert",
+          "description": "The local rule fires, but its threshold keeps it from firing per query.",
+          "condition": "suricata/alert: alert.signature_id = 1000101",
+          "status": "met",
+          "min_count": 3,
+          "max_count": 10,
+          "count": 6,
+          "baseline_count": 0,
+          "evidence": [
+            {
+              "timestamp": "2026-01-05T10:01:00.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51000,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": {
+                "id": "1000101",
+                "title": "LOCAL DNS TXT query with an unusually long name"
+              },
+              "details": {
+                "category": "Potentially Bad Traffic",
+                "severity": 2,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:10.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51002,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": {
+                "id": "1000101",
+                "title": "LOCAL DNS TXT query with an unusually long name"
+              },
+              "details": {
+                "category": "Potentially Bad Traffic",
+                "severity": 2,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:20.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51004,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": {
+                "id": "1000101",
+                "title": "LOCAL DNS TXT query with an unusually long name"
+              },
+              "details": {
+                "category": "Potentially Bad Traffic",
+                "severity": 2,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:30.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51006,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": {
+                "id": "1000101",
+                "title": "LOCAL DNS TXT query with an unusually long name"
+              },
+              "details": {
+                "category": "Potentially Bad Traffic",
+                "severity": 2,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:40.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51008,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": {
+                "id": "1000101",
+                "title": "LOCAL DNS TXT query with an unusually long name"
+              },
+              "details": {
+                "category": "Potentially Bad Traffic",
+                "severity": 2,
+                "rev": 1,
+                "action": "allowed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "long-txt-queries",
+          "description": "Zeek logs the queries themselves, whatever Suricata does.",
+          "condition": "zeek/dns: qtype_name = TXT and query endswith .tunnel.example.test and query min_length 60",
+          "status": "met",
+          "min_count": 10,
+          "max_count": null,
+          "count": 12,
+          "baseline_count": 0,
+          "evidence": [
+            {
+              "timestamp": "2026-01-05T10:01:00.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51000,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": null,
+              "details": {
+                "query": "REDACTED-59-CHARS.tunnel.example.test",
+                "qtype_name": "TXT",
+                "rcode_name": "NOERROR"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:05.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51001,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": null,
+              "details": {
+                "query": "REDACTED-59-CHARS.tunnel.example.test",
+                "qtype_name": "TXT",
+                "rcode_name": "NOERROR"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:10.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51002,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": null,
+              "details": {
+                "query": "REDACTED-59-CHARS.tunnel.example.test",
+                "qtype_name": "TXT",
+                "rcode_name": "NOERROR"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:15.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51003,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": null,
+              "details": {
+                "query": "REDACTED-59-CHARS.tunnel.example.test",
+                "qtype_name": "TXT",
+                "rcode_name": "NOERROR"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:20.000000Z",
+              "proto": "udp",
+              "src_ip": "internal-1",
+              "src_port": 51004,
+              "dst_ip": "internal-2",
+              "dst_port": 53,
+              "rule": null,
+              "details": {
+                "query": "REDACTED-59-CHARS.tunnel.example.test",
+                "qtype_name": "TXT",
+                "rcode_name": "NOERROR"
+              }
+            }
+          ]
+        }
+      ],
+      "diff": [
+        {
+          "engine": "suricata",
+          "log": "alert",
+          "key": "1000101",
+          "title": "LOCAL DNS TXT query with an unusually long name",
+          "disposition": "expected",
+          "change": "new",
+          "baseline_count": 0,
+          "count": 6,
+          "evidence": []
+        },
+        {
+          "engine": "suricata",
+          "log": "alert",
+          "key": "2210045",
+          "title": "SURICATA STREAM Packet with invalid ack",
+          "disposition": "allowlisted",
+          "change": "unchanged",
+          "baseline_count": 2,
+          "count": 2,
+          "evidence": []
+        },
+        {
+          "engine": "zeek",
+          "log": "weird",
+          "key": "dns_unmatched_reply",
+          "title": "dns_unmatched_reply",
+          "disposition": "allowlisted",
+          "change": "unchanged",
+          "baseline_count": 1,
+          "count": 1,
+          "evidence": []
+        }
+      ],
+      "allowed_noise": [
+        {
+          "id": "stream-invalid-ack",
+          "condition": "suricata/alert: alert.signature_id = 2210045",
+          "justification": "Stream engine event caused by packets the capture point dropped. It also appears in benign traffic and says nothing about the DNS activity.",
+          "status": "suppressed",
+          "max_count": 5,
+          "count": 2,
+          "baseline_count": 2
+        },
+        {
+          "id": "dns-unmatched-reply",
+          "condition": "zeek/weird: name = dns_unmatched_reply",
+          "justification": "The capture starts mid-exchange, so some replies have no query.",
+          "status": "suppressed",
+          "max_count": 3,
+          "count": 1,
+          "baseline_count": 1
+        }
+      ],
+      "recommendations": [],
+      "blind_spots": [
+        "DNS over HTTPS or TLS hides query names, so this traffic would be visible only as connections to a resolver.",
+        "A slow tunnel that stays under the count thresholds is not covered."
+      ]
+    },
+    {
+      "name": "ssh-password-guessing",
+      "description": "One external host opens 30 short SSH connections to a server in a minute. The baseline has a single, long administrator session.",
+      "status": "passed",
+      "error": null,
+      "captures": {
+        "simulation": {
+          "file": "ssh-password-guessing.pcap",
+          "sha256": null
+        },
+        "baseline": {
+          "file": "benign.pcap",
+          "sha256": null
+        }
+      },
+      "engines": {
+        "zeek": null
+      },
+      "counts": {
+        "true_positives": 2,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "allowlisted_false_positives": 1,
+        "precision": 1.0,
+        "precision_without_allowlist": 0.6667,
+        "recall": 1.0
+      },
+      "failures": [],
+      "warnings": [],
+      "expected_alerts": [
+        {
+          "id": "password-guessing-notice",
+          "description": "",
+          "condition": "zeek/notice: note = SSH::Password_Guessing",
+          "status": "met",
+          "min_count": 1,
+          "max_count": 1,
+          "count": 1,
+          "baseline_count": 0,
+          "evidence": [
+            {
+              "timestamp": "2026-01-05T10:02:00.100000Z",
+              "proto": null,
+              "src_ip": "external-1",
+              "src_port": null,
+              "dst_ip": null,
+              "dst_port": null,
+              "rule": {
+                "id": "SSH::Password_Guessing",
+                "title": "SSH::Password_Guessing"
+              },
+              "details": {
+                "msg": "external-1 appears to be guessing SSH passwords (seen in 30 connections)."
+              }
+            }
+          ]
+        },
+        {
+          "id": "short-ssh-connections",
+          "description": "The connections behind the notice, from outside the lab network.",
+          "condition": "zeek/conn: id.resp_p = 22 and id.orig_h cidr external-2/24 and duration lte 5",
+          "status": "met",
+          "min_count": 30,
+          "max_count": null,
+          "count": 30,
+          "baseline_count": 0,
+          "evidence": [
+            {
+              "timestamp": "2026-01-05T10:01:00.000000Z",
+              "proto": "tcp",
+              "src_ip": "external-1",
+              "src_port": 40000,
+              "dst_ip": "internal-3",
+              "dst_port": 22,
+              "rule": null,
+              "details": {
+                "service": "ssh",
+                "conn_state": "SF",
+                "duration": 1.4,
+                "orig_bytes": 1180,
+                "resp_bytes": 1652
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:02.000000Z",
+              "proto": "tcp",
+              "src_ip": "external-1",
+              "src_port": 40001,
+              "dst_ip": "internal-3",
+              "dst_port": 22,
+              "rule": null,
+              "details": {
+                "service": "ssh",
+                "conn_state": "SF",
+                "duration": 1.4,
+                "orig_bytes": 1180,
+                "resp_bytes": 1652
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:04.000000Z",
+              "proto": "tcp",
+              "src_ip": "external-1",
+              "src_port": 40002,
+              "dst_ip": "internal-3",
+              "dst_port": 22,
+              "rule": null,
+              "details": {
+                "service": "ssh",
+                "conn_state": "SF",
+                "duration": 1.4,
+                "orig_bytes": 1180,
+                "resp_bytes": 1652
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:06.000000Z",
+              "proto": "tcp",
+              "src_ip": "external-1",
+              "src_port": 40003,
+              "dst_ip": "internal-3",
+              "dst_port": 22,
+              "rule": null,
+              "details": {
+                "service": "ssh",
+                "conn_state": "SF",
+                "duration": 1.4,
+                "orig_bytes": 1180,
+                "resp_bytes": 1652
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:08.000000Z",
+              "proto": "tcp",
+              "src_ip": "external-1",
+              "src_port": 40004,
+              "dst_ip": "internal-3",
+              "dst_port": 22,
+              "rule": null,
+              "details": {
+                "service": "ssh",
+                "conn_state": "SF",
+                "duration": 1.4,
+                "orig_bytes": 1180,
+                "resp_bytes": 1652
+              }
+            }
+          ]
+        }
+      ],
+      "diff": [
+        {
+          "engine": "zeek",
+          "log": "notice",
+          "key": "SSH::Password_Guessing",
+          "title": "SSH::Password_Guessing",
+          "disposition": "expected",
+          "change": "new",
+          "baseline_count": 0,
+          "count": 1,
+          "evidence": []
+        },
+        {
+          "engine": "zeek",
+          "log": "weird",
+          "key": "dns_unmatched_reply",
+          "title": "dns_unmatched_reply",
+          "disposition": "allowlisted",
+          "change": "unchanged",
+          "baseline_count": 1,
+          "count": 1,
+          "evidence": []
+        }
+      ],
+      "allowed_noise": [
+        {
+          "id": "dns-unmatched-reply",
+          "condition": "zeek/weird: name = dns_unmatched_reply",
+          "justification": "The capture starts mid-exchange, so some replies have no query.",
+          "status": "suppressed",
+          "max_count": 3,
+          "count": 1,
+          "baseline_count": 1
+        }
+      ],
+      "recommendations": [],
+      "blind_spots": [
+        "SSH encrypts authentication. Zeek infers failed logins from packet sizes, so it can miss or misjudge them.",
+        "Guessing spread over many source addresses stays under the per-host threshold."
+      ]
+    }
+  ],
+  "redactions": {
+    "internal addresses": 3,
+    "external addresses": 2
+  }
+}

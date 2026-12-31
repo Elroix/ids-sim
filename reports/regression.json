@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "ids-sim",
+    "version": "0.1.0"
+  },
+  "mode": "fixture",
+  "strict": false,
+  "status": "failed",
+  "exit_code": 2,
+  "scenario_counts": {
+    "passed": 0,
+    "failed": 1,
+    "error": 0
+  },
+  "counts": {
+    "true_positives": 0,
+    "false_negatives": 1,
+    "false_positives": 1,
+    "allowlisted_false_positives": 1,
+    "precision": 0.0,
+    "precision_without_allowlist": 0.0,
+    "recall": 0.0
+  },
+  "scenarios": [
+    {
+      "name": "rule-regression",
+      "description": "The DNS tunnel again, after a bad rule update. The DNS rule no longer fires, a new rule fires on ordinary TLS, and known noise has grown past its cap.",
+      "status": "failed",
+      "error": null,
+      "captures": {
+        "simulation": {
+          "file": "dns-tunnel.pcap",
+          "sha256": null
+        },
+        "baseline": {
+          "file": "benign.pcap",
+          "sha256": null
+        }
+      },
+      "engines": {
+        "suricata": null
+      },
+      "counts": {
+        "true_positives": 0,
+        "false_negatives": 1,
+        "false_positives": 1,
+        "allowlisted_false_positives": 1,
+        "precision": 0.0,
+        "precision_without_allowlist": 0.0,
+        "recall": 0.0
+      },
+      "failures": [
+        "long-txt-query-alert: expected at least 3, found 0",
+        "stream-invalid-ack: allowed noise is capped at 5, found 8",
+        "suricata 1000300 (LOCAL TLS connection without SNI): unexpected, found 8, 0 in the baseline"
+      ],
+      "warnings": [],
+      "expected_alerts": [
+        {
+          "id": "long-txt-query-alert",
+          "description": "",
+          "condition": "suricata/alert: alert.signature_id = 1000101",
+          "status": "missing",
+          "min_count": 3,
+          "max_count": 10,
+          "count": 0,
+          "baseline_count": 0,
+          "evidence": []
+        }
+      ],
+      "diff": [
+        {
+          "engine": "suricata",
+          "log": "alert",
+          "key": "1000300",
+          "title": "LOCAL TLS connection without SNI",
+          "disposition": "unexpected",
+          "change": "new",
+          "baseline_count": 0,
+          "count": 8,
+          "evidence": [
+            {
+              "timestamp": "2026-01-05T10:01:30.000000Z",
+              "proto": "tcp",
+              "src_ip": "internal-1",
+              "src_port": 50300,
+              "dst_ip": "external-1",
+              "dst_port": 443,
+              "rule": {
+                "id": "1000300",
+                "title": "LOCAL TLS connection without SNI"
+              },
+              "details": {
+                "category": "Not Suspicious Traffic",
+                "severity": 3,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:01:50.000000Z",
+              "proto": "tcp",
+              "src_ip": "internal-1",
+              "src_port": 50301,
+              "dst_ip": "external-1",
+              "dst_port": 443,
+              "rule": {
+                "id": "1000300",
+                "title": "LOCAL TLS connection without SNI"
+              },
+              "details": {
+                "category": "Not Suspicious Traffic",
+                "severity": 3,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:02:10.000000Z",
+              "proto": "tcp",
+              "src_ip": "internal-1",
+              "src_port": 50302,
+              "dst_ip": "external-1",
+              "dst_port": 443,
+              "rule": {
+                "id": "1000300",
+                "title": "LOCAL TLS connection without SNI"
+              },
+              "details": {
+                "category": "Not Suspicious Traffic",
+                "severity": 3,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:02:30.000000Z",
+              "proto": "tcp",
+              "src_ip": "internal-1",
+              "src_port": 50303,
+              "dst_ip": "external-1",
+              "dst_port": 443,
+              "rule": {
+                "id": "1000300",
+                "title": "LOCAL TLS connection without SNI"
+              },
+              "details": {
+                "category": "Not Suspicious Traffic",
+                "severity": 3,
+                "rev": 1,
+                "action": "allowed"
+              }
+            },
+            {
+              "timestamp": "2026-01-05T10:02:50.000000Z",
+              "proto": "tcp",
+              "src_ip": "internal-1",
+              "src_port": 50304,
+              "dst_ip": "external-1",
+              "dst_port": 443,
+              "rule": {
+                "id": "1000300",
+                "title": "LOCAL TLS connection without SNI"
+              },
+              "details": {
+                "category": "Not Suspicious Traffic",
+                "severity": 3,
+                "rev": 1,
+                "action": "allowed"
+              }
+            }
+          ]
+        },
+        {
+          "engine": "suricata",
+          "log": "alert",
+          "key": "2210045",
+          "title": "SURICATA STREAM Packet with invalid ack",
+          "disposition": "allowlisted",
+          "change": "increased",
+          "baseline_count": 2,
+          "count": 8,
+          "evidence": []
+        }
+      ],
+      "allowed_noise": [
+        {
+          "id": "stream-invalid-ack",
+          "condition": "suricata/alert: alert.signature_id = 2210045",
+          "justification": "Stream engine event caused by packets the capture point dropped.",
+          "status": "exceeded",
+          "max_count": 5,
+          "count": 8,
+          "baseline_count": 2
+        }
+      ],
+      "recommendations": [
+        "long-txt-query-alert: check that the rule is enabled and loaded, that its networks and ports fit this capture, and that the capture holds complete flows.",
+        "suricata 1000300: triage it. If it is a correct detection, add it to expected_alerts. If it is benign, tune the rule or add it to allowed_noise with a justification.",
+        "stream-invalid-ack: find out why this noise grew before raising its cap.",
+        "Allowlisted events outnumber expected detections (8 to 0). Consider suppressing or rate-limiting them in the sensor, because analysts still see what is only allowlisted here."
+      ],
+      "blind_spots": [
+        "TLS 1.3 with Encrypted Client Hello hides the server name from every rule."
+      ]
+    }
+  ],
+  "redactions": {
+    "internal addresses": 1,
+    "external addresses": 1
+  }
+}

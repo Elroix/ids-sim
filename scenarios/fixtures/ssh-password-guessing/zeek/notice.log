@@ -1,0 +1,10 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	notice
+#open	2026-01-05-10-10-00
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	note	msg	sub	src	dst	p	n	actions	suppress_for
+#types	time	string	addr	port	addr	port	enum	enum	string	string	addr	addr	port	count	set[enum]	interval
+1767607320.100000	-	-	-	-	-	-	SSH::Password_Guessing	198.51.100.77 appears to be guessing SSH passwords (seen in 30 connections).	Sampled servers:  192.168.56.30, 192.168.56.30	198.51.100.77	-	-	-	Notice::ACTION_LOG	3600.000000
+#close	2026-01-05-10-10-00

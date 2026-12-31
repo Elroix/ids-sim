@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ids-sim"
+description = "Replay offline packet captures through Suricata and Zeek, and test the alerts against declarative scenarios."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+ids-sim = "ids_sim.cli:main"
+
+[tool.setuptools]
+packages = ["ids_sim", "ids_sim.runners"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ids_sim.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

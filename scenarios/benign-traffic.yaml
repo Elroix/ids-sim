@@ -1,0 +1,32 @@
+name: benign-traffic
+description: Ordinary browsing, DNS and one SSH session. No detection may fire on it.
+engines: [suricata, zeek]
+
+pcap_path: pcaps/benign.pcap
+fixtures:
+  simulation:
+    suricata: fixtures/benign/eve.json
+    zeek: fixtures/benign/zeek
+
+expected_alerts:
+  - id: no-long-txt-query-alert
+    description: The baseline has a normal TXT lookup, which must not trigger the rule.
+    engine: suricata
+    sid: 1000101
+    max_count: 0
+
+allowed_noise:
+  - id: stream-invalid-ack
+    engine: suricata
+    sid: 2210045
+    max_count: 5
+    justification: Stream engine event caused by packets the capture point dropped.
+  - id: dns-unmatched-reply
+    engine: zeek
+    log: weird
+    name: dns_unmatched_reply
+    max_count: 3
+    justification: The capture starts mid-exchange, so some replies have no query.
+
+blind_spots:
+  - A small capture cannot show how noisy a rule is on a production network.

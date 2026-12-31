@@ -1,0 +1,52 @@
+name: dns-tunnel
+description: >
+  One workstation sends a burst of TXT queries with very long names to a single
+  domain, on top of the benign baseline traffic.
+engines: [suricata, zeek]
+
+pcap_path: pcaps/dns-tunnel.pcap
+baseline_pcap_path: pcaps/benign.pcap
+fixtures:
+  simulation:
+    suricata: fixtures/dns-tunnel/eve.json
+    zeek: fixtures/dns-tunnel/zeek
+  baseline:
+    suricata: fixtures/benign/eve.json
+    zeek: fixtures/benign/zeek
+
+expected_alerts:
+  - id: long-txt-query-alert
+    description: The local rule fires, but its threshold keeps it from firing per query.
+    engine: suricata
+    sid: 1000101
+    min_count: 3
+    max_count: 10
+  - id: long-txt-queries
+    description: Zeek logs the queries themselves, whatever Suricata does.
+    engine: zeek
+    log: dns
+    where:
+      qtype_name: TXT
+      query: {endswith: .tunnel.example.test, min_length: 60}
+    min_count: 10
+
+allowed_noise:
+  - id: stream-invalid-ack
+    engine: suricata
+    sid: 2210045
+    max_count: 5
+    justification: >
+      Stream engine event caused by packets the capture point dropped. It also
+      appears in benign traffic and says nothing about the DNS activity.
+  - id: dns-unmatched-reply
+    engine: zeek
+    log: weird
+    name: dns_unmatched_reply
+    max_count: 3
+    justification: The capture starts mid-exchange, so some replies have no query.
+
+blind_spots:
+  - >
+    DNS over HTTPS or TLS hides query names, so this traffic would be visible
+    only as connections to a resolver.
+  - A slow tunnel that stays under the count thresholds is not covered.

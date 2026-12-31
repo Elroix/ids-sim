@@ -1,0 +1,30 @@
+# Fails on purpose, to show what a regression looks like. It sits in its own
+# folder so that "ids-sim scenarios" does not pick it up.
+name: rule-regression
+description: >
+  The DNS tunnel again, after a bad rule update. The DNS rule no longer fires, a
+  new rule fires on ordinary TLS, and known noise has grown past its cap.
+engines: [suricata]
+
+pcap_path: ../pcaps/dns-tunnel.pcap
+baseline_pcap_path: ../pcaps/benign.pcap
+fixtures:
+  simulation:
+    suricata: ../fixtures/rule-regression/eve.json
+  baseline:
+    suricata: ../fixtures/benign/eve.json
+
+expected_alerts:
+  - id: long-txt-query-alert
+    sid: 1000101
+    min_count: 3
+    max_count: 10
+
+allowed_noise:
+  - id: stream-invalid-ack
+    sid: 2210045
+    max_count: 5
+    justification: Stream engine event caused by packets the capture point dropped.
+
+blind_spots:
+  - TLS 1.3 with Encrypted Client Hello hides the server name from every rule.

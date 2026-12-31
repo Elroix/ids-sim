@@ -1,0 +1,3 @@
+{"ts":1767607201.1,"uid":"C68a5b104ca65e17a","id.orig_h":"192.168.56.20","id.orig_p":50001,"id.resp_h":"192.168.56.1","id.resp_p":53,"proto":"udp","query":"www.example.com","qtype_name":"A","rcode_name":"NOERROR"}
+{"ts":1767607350.7,"uid":"Cb095f20deb6853a4","id.orig_h":"192.168.56.20","id.orig_p":50003,"id.resp_h":"192.168.56.1","id.resp_p":53,"proto":"udp","query":"mail.example.com","qtype_name":"MX","rcode_name":"NOERROR"}
+{"ts":1767607500.2,"uid":"C757e932217109f47","id.orig_h":"192.168.56.21","id.orig_p":50020,"id.resp_h":"192.168.56.1","id.resp_p":53,"proto":"udp","query":"example.com","qtype_name":"TXT","rcode_name":"NOERROR"}
