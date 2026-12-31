@@ -21,7 +21,7 @@ Sample reports: [all passing](reports/sample.md) and [a rule regression](reports
 
 ## Scope
 
-ids-sim is for defensive validation only. It reads captures you already have. It does not generate attacks, contain exploit payloads, scan anything or help traffic avoid detection. Sensors run with offline reads only, so no network interface is opened and no root privileges are needed.
+ids-sim is for defensive validation only. It reads captures you already have. It does not generate attack traffic, contain exploit payloads, scan anything or help traffic avoid detection. Sensors run with offline reads only, so no network interface is opened and no root privileges are needed.
 
 ## How it works
 
@@ -52,6 +52,7 @@ flowchart LR
 | `ids_sim/assertions.py` | Matching, tolerances, allowlist and baseline diff. No I/O. |
 | `ids_sim/report.py` | Sanitizer, recommendations, Markdown and JSON. |
 | `ids_sim/harness.py`, `cli.py` | Runs scenarios, sets exit codes, handles options. |
+| `tools/make_test_captures.py` | Writes the synthetic captures for the live check. |
 
 ## Setup
 
@@ -64,9 +65,21 @@ ids-sim scenarios
 
 That uses **fixture mode**, the default. It checks the recorded logs in `scenarios/fixtures`, so it needs no sensor and suits CI. The fixtures are synthetic. They test the harness and the scenarios, not a real sensor.
 
-### Replaying real captures
+### Checking a real sensor
 
-Captures are not included. Put your own at the paths named in the scenario, then pick a mode:
+`scenarios/live` tests the live path with real sensors. It uses one demo rule and two small synthetic captures that hold only DNS lookups for reserved example names. With [Docker](https://docs.docker.com/get-started/get-docker/) running:
+
+```bash
+docker pull jasonish/suricata:8.0.9
+docker pull zeek/zeek:8.0.12
+ids-sim scenarios/live --mode docker --report live.md
+```
+
+It should pass, with about 6 Suricata alerts and exactly 12 Zeek DNS records. For installed sensors, use `--mode local`; the demo rule needs Suricata 8. `python tools/make_test_captures.py scenarios/pcaps` rebuilds the captures.
+
+### Replaying your own captures
+
+The other sample scenarios have recorded logs but no captures. Put your own at the paths named in the scenario, then pick a mode:
 
 ```bash
 ids-sim my-scenario.yaml --mode docker     # sensors in containers
@@ -76,7 +89,7 @@ ids-sim my-scenario.yaml --mode docker --dry-run   # show the commands, run noth
 
 Docker mode uses `jasonish/suricata:8.0.9` and `zeek/zeek:8.0.12`. Change them with `--suricata-image` and `--zeek-image`. Containers get no network, and captures are mounted read-only. Pull the images first, because a download counts toward `--timeout` (300 seconds per sensor run by default).
 
-Only analyze captures you are allowed to use. `.gitignore` excludes capture files, since they hold real addresses and payloads.
+Only analyze captures you are allowed to use. `.gitignore` excludes capture files, since they hold real addresses and payloads. The two synthetic ones are the only exceptions.
 
 ## Usage
 
@@ -98,7 +111,7 @@ A folder argument runs the `.yaml`, `.yml` and `.json` files directly inside it,
 
 If some scenarios fail and others cannot run, the code is `2`, because a failure is a definite result.
 
-As a CI gate:
+This repository's [CI workflow](.github/workflows/ci.yml) runs the tests, the sample scenarios and the live check with real sensors in containers. Reports appear on the run page, and raw sensor logs are kept for a week if the live check fails. As a gate elsewhere:
 
 ```yaml
 - run: pip install .
@@ -220,7 +233,7 @@ The sanitizer uses patterns and can miss things: public host names, user names i
 
 ## Limitations
 
-- **Live modes have only been tested with mocked sensors.** The commands follow the Suricata, Zeek and image documentation, but check your first real run by hand.
+- **Live modes have only been tested with mocked sensors.** The commands follow the Suricata, Zeek and image documentation, but the live check has not passed against real sensors yet. CI runs it on pushes to `main` and on pull requests.
 - **Encryption.** TLS 1.3 and Encrypted Client Hello hide certificates and server names. Rules that need content cannot match.
 - **Capture quality.** Dropped packets, one-way traffic and a badly placed SPAN port look the same as a missed detection. Checksum validation is turned off, since captures taken on the sending host often have unfilled checksums.
 - **Replay is not production.** Offline replay does not show packet loss under load, inline blocking or hardware offload effects.

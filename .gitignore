@@ -11,4 +11,8 @@ dist/
 *.pcap
 *.pcapng
 *.cap
+# These two are synthetic, from tools/make_test_captures.py.
+!scenarios/pcaps/live-baseline.pcap
+!scenarios/pcaps/live-check.pcap
+
 raw-logs/

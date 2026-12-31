@@ -1,0 +1,6 @@
+# Demo rule for scenarios/live/live-check.yaml. SIDs 1000000-1999999 are
+# reserved for local use. Needs Suricata 8, which added dns.rrtype.
+#
+# Type 16 is TXT. The threshold alerts on every second match per source, so a
+# burst is visible without one alert per query.
+alert dns any any -> any any (msg:"LOCAL DNS TXT query with an unusually long name"; dns.rrtype:16; dns.query; bsize:>60; threshold:type threshold, track by_src, count 2, seconds 60; classtype:bad-unknown; sid:1000101; rev:1;)

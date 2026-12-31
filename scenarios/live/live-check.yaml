@@ -1,0 +1,33 @@
+# Checks a real sensor setup, so it has no fixtures. Run it with:
+#   ids-sim scenarios/live --mode docker
+name: live-check
+description: >
+  Synthetic DNS only. The baseline has ordinary lookups, including one short TXT
+  query. The simulation adds 12 TXT queries with very long names.
+engines: [suricata, zeek]
+
+pcap_path: ../pcaps/live-check.pcap
+baseline_pcap_path: ../pcaps/live-baseline.pcap
+suricata_rules: ../rules/demo.rules
+
+expected_alerts:
+  - id: long-txt-query-alert
+    description: Suricata loaded the demo rule and matched it.
+    engine: suricata
+    sid: 1000101
+    min_count: 3
+    max_count: 10
+  - id: long-txt-queries
+    description: Zeek logged each long query exactly once.
+    engine: zeek
+    log: dns
+    where:
+      qtype_name: TXT
+      query: {endswith: .tunnel.example.test, min_length: 60}
+    min_count: 12
+    max_count: 12
+
+blind_spots:
+  - >
+    This checks that the sensors run and report. It says nothing about how they
+    handle real traffic, other protocols or higher volumes.

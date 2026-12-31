@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.12", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ".[dev]"
+      - run: pytest
+
+  # Fixture mode: recorded logs only, so no sensor or capture rights are needed.
+  scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install .
+      - run: ids-sim scenarios --strict --report report.md
+      - name: Show the report on the run page
+        if: ${{ !cancelled() && hashFiles('report.md') != '' }}
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+  # Docker mode: real Suricata and Zeek read the synthetic captures offline.
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install .
+      # Keep these tags the same as the defaults in ids_sim/runners.
+      - run: docker pull --quiet jasonish/suricata:8.0.9
+      - run: docker pull --quiet zeek/zeek:8.0.12
+      - run: ids-sim scenarios/live --mode docker --strict --report live.md --keep-logs raw-logs
+      - name: Show the report on the run page
+        if: ${{ !cancelled() && hashFiles('live.md') != '' }}
+        run: cat live.md >> "$GITHUB_STEP_SUMMARY"
+      # Raw logs are not sanitized. That is fine here only because the captures
+      # are synthetic.
+      - name: Keep the raw sensor logs if the check failed
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: raw-sensor-logs
+          path: raw-logs
+          if-no-files-found: ignore
+          retention-days: 7
