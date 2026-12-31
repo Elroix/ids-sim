@@ -256,3 +256,7 @@ The files in `reports/` are checked byte for byte. After an intended change to t
 ids-sim scenarios --report reports/sample.md --json reports/sample.json
 ids-sim scenarios/failing --report reports/regression.md --json reports/regression.json
 ```
+
+## License
+
+[MIT](LICENSE)
